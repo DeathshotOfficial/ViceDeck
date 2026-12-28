@@ -1,0 +1,74 @@
+<!doctype html><meta charset="utf-8"><title>ViceDeck preview</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(#27406e 0,#d9738a 46%,#f5b27a 55%,#31506a 55.4%,#16263a 100%)}canvas{position:fixed;inset:0;width:100vw;height:100vh}
+#fly{position:fixed;right:24px;bottom:14px;display:none;gap:8px;font:600 14px "Segoe UI",sans-serif}
+#fly span{padding:9px 16px;border-radius:9px;background:#17222ae6;color:#eaf1ef;cursor:pointer;user-select:none;white-space:nowrap}#fly span:hover{background:#2d4047}#fly span.on{background:#ff8a5c;color:#1c120e}</style>
+<canvas id="w"></canvas><canvas id="c"></canvas><div id="fly"></div>
+<script>
+const c=document.getElementById('c'),g=c.getContext('2d'),dpr=()=>devicePixelRatio||1;
+// The pilot's glass: ?hud=jet or ?hud=heli, &in=1 from inside.
+const ask=new URLSearchParams(location.search),fly=ask.has('hud')?{heli:ask.get('hud')==='heli',in:ask.get('in')==='1'}:null;
+const W=document.getElementById('w'),wg=W.getContext('2d');
+let light=ask.get('sky')||'day';
+function bar(){const b=document.getElementById('fly');b.style.display='flex';b.textContent='';
+  const add=(t,on,f)=>{const s=document.createElement('span');s.textContent=t;s.className=on?'on':'';s.onclick=()=>{f();go();bar()};b.append(s)};
+  add('F-22',!fly.heli,()=>fly.heli=false);add('Apache',fly.heli,()=>fly.heli=true);
+  add('From behind',!fly.in,()=>fly.in=false);add('From inside',fly.in,()=>fly.in=true);
+  for(const [k,t] of [['day','Day'],['dusk','Dusk'],['night','Night']])add(t,light===k,()=>light=k);
+  for(const t of ['mousedown','mouseup','mousemove'])b.addEventListener(t,e=>e.stopPropagation())}
+const go=()=>q.push(`extra ${fly.heli?31:30} ${fly.in?1:0}`);
+const SKY={day:['#2f6fb8','#a9d3ee','#c9b98c','#6f7f55'],dusk:['#27406e','#f5a07a','#5b5148','#2a3038'],night:['#04070f','#1a2438','#10151a','#0a0d10']};
+// Flat parts of a jet and of a helicopter: right, ahead, up, in metres.
+const JET=[[[0,9.4,0],[1.3,4,.2],[1.6,-6,.2],[-1.6,-6,.2],[-1.3,4,.2]],[[1.3,3,0],[6.7,-3,0],[6.7,-4.6,0],[1.5,-5,0]],[[-1.3,3,0],[-6.7,-3,0],[-6.7,-4.6,0],[-1.5,-5,0]],[[1.6,-5.4,0],[4.3,-8,0],[4.3,-9,0],[1.2,-7,0]],[[-1.6,-5.4,0],[-4.3,-8,0],[-4.3,-9,0],[-1.2,-7,0]],[[1.8,-3.6,.2],[2.9,-6,3],[2.9,-7.2,3],[1.8,-6.8,.2]],[[-1.8,-3.6,.2],[-2.9,-6,3],[-2.9,-7.2,3],[-1.8,-6.8,.2]]];
+const HELI=[[[.6,5,-.6],[.9,0,.6],[.5,-3,.4],[-.5,-3,.4],[-.9,0,.6],[-.6,5,-.6]],[[.3,-2,.3],[.15,-9,.6],[-.15,-9,.6],[-.3,-2,.3]],[[-2.6,.6,-.3],[2.6,.6,-.3],[2.6,-.4,-.3],[-2.6,-.4,-.3]],[[0,-8,.5],[0,-9.6,2.6],[0,-10,2.6],[0,-9.2,.5]],[[-7.3,.2,2],[7.3,-.2,2],[7.3,-.5,2],[-7.3,-.1,2]],[[-.2,-7.3,2],[.2,7.3,2],[.5,7.3,2],[.1,-7.3,2]]];
+function world(d,w,h){
+  if(W.width!==w||W.height!==h){W.width=w;W.height=h}
+  const v=i=>d.slice(i*3,i*3+3),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],at=v(0),lies=[v(1),v(2),v(3)],eye=v(4),cam=[v(5),v(6),v(7)];
+  const k=h/2/Math.tan(25*Math.PI/180),C=p=>cam.map(a=>dot(p,a));
+  // Cut off what is behind the eye, then onto the picture.
+  const poly=pts=>{const o=[];pts.forEach((a,i)=>{const b=pts[(i+1)%pts.length];if(a[1]>.5)o.push(a);if(a[1]>.5!==b[1]>.5){const t=(.5-a[1])/(b[1]-a[1]);o.push(a.map((c,j)=>c+(b[j]-c)*t))}});return o.map(p=>[w/2+p[0]/p[1]*k,h/2-p[2]/p[1]*k])};
+  const put=(pts,c)=>{const o=poly(pts);if(o.length<3)return;wg.beginPath();o.forEach((p,i)=>i?wg.lineTo(...p):wg.moveTo(...p));wg.fillStyle=c;wg.fill()};
+  const [top,low,near,far]=SKY[light],up=cam.map(a=>a[2]),mid=h/2-k*Math.tan(Math.asin(Math.max(-1,Math.min(1,-cam[1][2]))));
+  const sky=wg.createLinearGradient(0,mid-h*.9,0,mid);sky.addColorStop(0,top);sky.addColorStop(1,low);wg.fillStyle=sky;wg.fillRect(0,0,w,h);
+  const flat=(x,y,z=0)=>C([x-eye[0],y-eye[1],z-eye[2]]),R=60000,[ex,ey]=eye;
+  put([flat(ex-R,ey-R),flat(ex+R,ey-R),flat(ex+R,ey+R),flat(ex-R,ey+R)],far);
+  const S=fly.heli?120:400,N=fly.heli?16:22;
+  for(let i=-N;i<N;i++)for(let j=-N;j<N;j++){const x=(Math.round(ex/S)+i)*S,y=(Math.round(ey/S)+j)*S,o=Math.sin(x*.013+y*.031)*43758.5,r=o-Math.floor(o);if((i+j&1)===0)put([flat(x,y),flat(x+S,y),flat(x+S,y+S),flat(x,y+S)],near+(light==='night'?'':'55'));
+    if(r>.8&&fly.heli){const t=20+r*60,b=S*.3;put([flat(x,y),flat(x+b,y),flat(x+b,y,t),flat(x,y,t)],light==='day'?'#d8d2c4':'#2b3038');put([flat(x+b,y),flat(x+b,y+b),flat(x+b,y+b,t),flat(x+b,y,t)],light==='day'?'#b0a896':'#20242b')}}
+  if(!fly.in)(fly.heli?HELI:JET).forEach((s,i)=>put(s.map(p=>C([0,1,2].map(n=>at[n]-eye[n]+lies[0][n]*p[0]+lies[1][n]*p[1]+lies[2][n]*p[2]))),['#5d666e','#6d777f','#6d777f','#59626a','#59626a','#7a848c','#7a848c'][i]))}
+let q=[],m={x:-1,y:-1,l:0,r:0,m:0,w:0,o:0},ev=[];
+window.last={};
+const mouse=()=>q.push(`mouse ${m.x*dpr()} ${m.y*dpr()} ${m.l} ${m.r} ${m.m} ${m.w} ${m.o}`);
+addEventListener('mousemove',e=>{m.x=e.clientX;m.y=e.clientY;m.o=1;mouse()});
+for(const [t,v] of [['mousedown',1],['mouseup',0]])addEventListener(t,e=>{m.x=e.clientX;m.y=e.clientY;m.o=1;mouse();m['lmr'[e.button]]=v;mouse();e.preventDefault()});
+addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('wheel',e=>{m.w=-Math.sign(e.deltaY);mouse();m.w=0;mouse();e.preventDefault()},{passive:false});
+addEventListener('keydown',e=>{if(e.key==='F12')return;q.push('key '+(e.ctrlKey&&e.key==='f'?'F':e.key));e.preventDefault()});
+const col=a=>`rgba(${a[0]},${a[1]},${a[2]},${a[3]/255})`;
+const BITS=[0x1000,0x2000,0x4000,0x8000,0x100,0x200,0,0,0x20,0x10,0x40,0x80,1,2,4,8];
+let padWas='';window.fake=null;
+function pads(){let b=0,x=0,y=0,l=0,r=0,s=0;const far=(a,c)=>Math.abs(a)>=Math.abs(c)?a:c;
+  for(const p of navigator.getGamepads()){if(!p)continue;let on=0;p.buttons.forEach((v,i)=>{if(v.pressed&&BITS[i]){b|=BITS[i];on=1}});
+    x=far(x,p.axes[0]);y=far(y,-p.axes[1]);l=Math.max(l,p.buttons[6]?.value||0);r=Math.max(r,p.buttons[7]?.value||0);
+    if(/054c|dualsense|dualshock|playstation/i.test(p.id)&&(on||Math.abs(p.axes[0])>.5||Math.abs(p.axes[1])>.5))s=1}
+  const f=window.fake;if(f)[s,b,x,y,l,r]=f;
+  const t=`pad ${s} ${b} ${x.toFixed(2)} ${y.toFixed(2)} ${l.toFixed(2)} ${r.toFixed(2)}`;
+  if(t!==padWas||b){q.push(t);padWas=t}}
+async function loop(){
+  pads();
+  const w=Math.round(innerWidth*dpr()),h=Math.round(innerHeight*dpr());
+  const body=`size ${w} ${h}\n`+q.splice(0).join('\n');
+  try{
+    const b=new Uint8Array(await(await fetch('/step',{method:'POST',body})).arrayBuffer());
+    const n=b.indexOf(10),d=JSON.parse(new TextDecoder().decode(b.subarray(0,n)));window.last=d;
+    if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+    g.clearRect(0,0,w,h);
+    if(fly&&d.fly)world(d.fly,w,h);
+    // The menu stands open at first; F5 brings it back.
+    if(fly&&!fly.shut){fly.shut=1;if(d.w)q.push('key F5')}
+    const put=(at,x,y,pw,ph)=>{if(!pw)return;const o=new OffscreenCanvas(pw,ph);o.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(b.buffer,at,pw*ph*4),pw,ph),0,0);g.drawImage(o,x,y)};
+    put(n+1+d.w*d.h*4,...d.hud);put(n+1,d.x,d.y,d.w,d.h);
+  }catch(e){window.err=String(e);await new Promise(r=>setTimeout(r,500))}
+  setTimeout(loop,12)}
+if(fly){go();bar()}
+loop();
+</script>

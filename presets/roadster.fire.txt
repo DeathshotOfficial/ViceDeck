@@ -1,0 +1,12 @@
+# One small luminous core and a separate vapor jet on each tailpipe.
+main veh_exhaust_nitrous 2.4 back
+main veh_plane_afterburner 0.10 back
+main weap_muz_fire_extinguisher 0.85 along
+trail none
+
+# Preserve the lift flames. Aim vapor along the nozzle axis.
+corner veh_exhaust_nitrous 2.8 back
+corner veh_plane_afterburner 0.21 back
+corner weap_muz_fire_extinguisher 1.15 along
+smoke proj_trail_rocket 0.75 back
+ring veh_exhaust_nitrous 1.1 back

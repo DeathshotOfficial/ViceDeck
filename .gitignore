@@ -1,0 +1,15 @@
+# Build output
+/target/
+# Recovered from the installed trainer for personal use. The trainer's author
+# keeps these out of the public source: never commit or upload them.
+/private-data/
+/release/
+# Vehicle models and packs stay ours; some downloads in the folder have their own licences.
+/.mod assets for claude/
+*.vda
+# Takes the withheld files out of the original's program: stays on this PC.
+/tools/recover-private-data.py
+# Local settings and secrets
+.env
+*.pem
+*.pfx
