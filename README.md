@@ -43,10 +43,10 @@ Mouse, keyboard, Xbox and DualSense. Single player only.
 ## Loading it
 
 1. Close the game.
-2. Download `ViceDeck-Setup.exe` from [Releases](https://github.com/DeathshotOfficial/ViceDeck/releases), open it, choose the folder your game runs from and press **Install**. If it replaces another trainer, it keeps a backup and can put it back.
+2. Download `ViceDeck-Setup.exe` from [Releases](https://github.com/DeathshotOfficial/ViceDeck/releases), open it, choose your runner's folder (for example your Vodka folder, not the game's own files) and press **Install**. If it replaces another trainer, it keeps a backup and can put it back.
 3. Start the game with mods turned on, then open the menu.
 
-| Your setup | Choose this folder | Opens with |
+| Your runner | Choose this folder | Opens with |
 | :--- | :--- | :--- |
 | Vodka, classic Larp | The one with `vodka.exe` or `larp.exe` | `F4` or `Insert` |
 | Tequila | The one with `tequila.exe` | `F4` or `Insert` |
