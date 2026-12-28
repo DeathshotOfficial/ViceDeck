@@ -16,7 +16,6 @@ You need Rust, the Visual Studio C++ tools and Python.
 - `deck/` is all of ViceDeck. `tokens.rs` has colours and sizes, `widgets.rs` every shared element, `screen.rs` the layout, `rows.rs` ViceDeck's own settings and `hud.rs` the overlay.
 - `installer/` is the installer, drawn with the same shared elements.
 - `engine/` is CptnTrainer 3.4.3 with small hooks, each marked `ViceDeck`.
-- [ROADSTER-FX.md](ROADSTER-FX.md) and [PLAYER-DETAIL.md](PLAYER-DETAIL.md) are notes on single features.
 
 ## How each runtime loads it
 - **VIctory Suspect 2.4.0:** `plugins\ViceDeck.asi`, through the bundled VISE loader. Setup reads the selected version from the launcher's settings.
